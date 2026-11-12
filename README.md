@@ -22,11 +22,12 @@ Rank 7 of 24 in the phylo Software Ranking, feed of 2026-11-11.
 
 *Figure 1. How ReedTree works. Steps of the default run in the benchmark, summarised by an LLM from the benchmarked source, each anchored to code lines. Tags name the ontology slot.*
 
-ReedTree converts aligned FASTA columns into weighted state patterns and treats unrecognized characters as missing.
-It builds a neighbor-joining tree from corrected pairwise differences, then evaluates scaled pruning likelihoods under GTR for DNA or equal protein exchangeabilities, with smoothed empirical frequencies and up to four discrete-gamma categories.
-Golden-section searches fit DNA exchangeabilities and gamma shape; safeguarded Newton steps fit branch lengths.
-The search scores both nearest-neighbor interchange (NNI) alternatives per internal edge, applies batches with disjoint affected nodes, and checks the full likelihood before retaining a batch or trying the best single move.
-It writes an unrooted Newick tree with branch lengths; topology changes are limited to NNI.
+- Convert aligned FASTA columns into weighted state patterns, treating unrecognized characters as missing
+- Build neighbor joining from corrected pairwise differences
+- Use GTR for DNA or equal protein exchangeabilities, smoothed empirical frequencies and up to four gamma categories
+- Fit DNA exchangeabilities and gamma shape with golden-section searches
+- Check full likelihood before retaining disjoint NNI batches or retrying the best single move
+- Output an unrooted Newick tree with branch lengths
 
 ## Design compared with established tools
 

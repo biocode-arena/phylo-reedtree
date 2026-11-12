@@ -62,8 +62,8 @@
 <rect x="16" y="680" width="316" height="89" fill="#ffffff" stroke="#c3ccd2" rx="6" stroke-dasharray="4 3"/>
 <text x="28" y="699.96" font-size="11" fill="#56657a" font-weight="600">Rate heterogeneity · If ≥3 taxa</text>
 <text x="28" y="722.04" font-size="14" fill="#202c3a" font-weight="600">Set gamma rate categories</text>
-<text x="28" y="742.32" font-size="12" fill="#56657a">4 gamma means; above 14 GB, halve count and</text>
-<text x="28" y="757.32" font-size="12" fill="#56657a">keep prefix until model refit.</text>
+<text x="28" y="742.32" font-size="12" fill="#56657a">4 gamma means; above 14 GB, halve rate count,</text>
+<text x="28" y="757.32" font-size="12" fill="#56657a">keeping the first rates until model refit.</text>
 </g>
 <g data-stage="likelihood">
 <rect x="16" y="793" width="316" height="89" fill="#ffffff" stroke="#c3ccd2" rx="6" stroke-dasharray="4 3"/>
@@ -83,8 +83,8 @@
 <rect x="16" y="1043" width="316" height="89" fill="#ffffff" stroke="#c3ccd2" rx="6" stroke-dasharray="4 3"/>
 <text x="28" y="1062.96" font-size="11" fill="#56657a" font-weight="600">Parameter optimisation · If ≥3 taxa</text>
 <text x="28" y="1085.04" font-size="14" fill="#202c3a" font-weight="600">Schedule parameter fits</text>
-<text x="28" y="1105.32" font-size="12" fill="#56657a">Golden-section: DNA rates + shape at 0,2,5,…;</text>
-<text x="28" y="1120.32" font-size="12" fill="#56657a">protein shape at 0; resweep branches.</text>
+<text x="28" y="1105.32" font-size="12" fill="#56657a">Golden-section: DNA rates + shape, rounds</text>
+<text x="28" y="1120.32" font-size="12" fill="#56657a">0,2,5,…; protein shape, 0; resweep branches.</text>
 </g>
 <g data-stage="quartets">
 <rect x="16" y="1156" width="316" height="89" fill="#ffffff" stroke="#c3ccd2" rx="6" stroke-dasharray="4 3"/>

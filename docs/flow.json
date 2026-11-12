@@ -297,7 +297,7 @@
     {
       "id": "gamma",
       "title": "Set gamma rate categories",
-      "detail": "4 gamma means; above 14 GB, halve count and keep prefix until model refit.",
+      "detail": "4 gamma means; above 14 GB, halve rate count, keeping the first rates until model refit.",
       "methods": [
         "rate_heterogeneity/parametric_rate_distribution/discrete_gamma"
       ],
@@ -496,7 +496,7 @@
     {
       "id": "parameters",
       "title": "Schedule parameter fits",
-      "detail": "Golden-section: DNA rates + shape at 0,2,5,…; protein shape at 0; resweep branches.",
+      "detail": "Golden-section: DNA rates + shape, rounds 0,2,5,…; protein shape, 0; resweep branches.",
       "methods": [
         "parameter_optimisation/schedule/alternating_rounds"
       ],
