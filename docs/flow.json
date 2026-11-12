@@ -1,0 +1,831 @@
+{
+  "schema_version": "toolrepo-flow/1",
+  "tool": "ReedTree",
+  "category": "phylo",
+  "source": {
+    "files": [
+      "build.sh",
+      "run.sh",
+      "src/treebuild.cpp"
+    ]
+  },
+  "author": {
+    "model": "gpt-6-astra",
+    "date": "2026-11-11"
+  },
+  "inputs": [
+    {
+      "id": "alignment",
+      "label": "Alignment",
+      "format": "FASTA",
+      "read": true
+    }
+  ],
+  "outputs": [
+    {
+      "id": "tree",
+      "label": "Tree",
+      "format": "Newick"
+    }
+  ],
+  "stages": [
+    {
+      "id": "encode",
+      "title": "Read and compress alignment",
+      "detail": "Read FASTA; ≥3 taxa: detect DNA at 90 % ACGTUN-.? and count repeated columns.",
+      "methods": [],
+      "condition": null,
+      "drops": null,
+      "reads": [
+        "alignment"
+      ],
+      "evidence": [
+        {
+          "file": "src/treebuild.cpp",
+          "lines": [
+            744,
+            744
+          ],
+          "snippet": "ifstream in(argv[1]);"
+        },
+        {
+          "file": "src/treebuild.cpp",
+          "lines": [
+            778,
+            778
+          ],
+          "snippet": "bool dna = acgt >= 0.9 * tot;"
+        },
+        {
+          "file": "src/treebuild.cpp",
+          "lines": [
+            802,
+            802
+          ],
+          "snippet": "for (int i = 0; i < NT; i++) key[i] = (char)code(seqs[i][j]);"
+        },
+        {
+          "file": "src/treebuild.cpp",
+          "lines": [
+            809,
+            809
+          ],
+          "snippet": "pcount[it->second]++;"
+        },
+        {
+          "file": "src/treebuild.cpp",
+          "lines": [
+            816,
+            816
+          ],
+          "snippet": "wpat[p] = pcount[p];"
+        },
+        {
+          "file": "src/treebuild.cpp",
+          "lines": [
+            776,
+            776
+          ],
+          "snippet": "if (strchr(\"ACGTUN-.?\", c)) acgt++;"
+        }
+      ]
+    },
+    {
+      "id": "frequencies",
+      "title": "Estimate state frequencies",
+      "detail": "Count known states with pattern weights; add one pseudocount per state.",
+      "methods": [
+        "substitution_model/state_frequencies/state_frequency_estimation"
+      ],
+      "condition": "If ≥3 taxa",
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "src/treebuild.cpp",
+          "lines": [
+            827,
+            827
+          ],
+          "snippet": "if (st < S) pim[st] += wpat[p];"
+        },
+        {
+          "file": "src/treebuild.cpp",
+          "lines": [
+            831,
+            831
+          ],
+          "snippet": "for (auto& v : pim) v = (v + 1) / ps;"
+        }
+      ]
+    },
+    {
+      "id": "distances",
+      "title": "Compute corrected distances",
+      "detail": "Correct known-site mismatch fractions for 4 DNA or 20 protein states.",
+      "methods": [
+        "distance_estimation/pairwise_distance/pairwise_sequence_distance"
+      ],
+      "condition": "If ≥3 taxa",
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "src/treebuild.cpp",
+          "lines": [
+            842,
+            842
+          ],
+          "snippet": "if (a[p] < S && b[p] < S) {"
+        },
+        {
+          "file": "src/treebuild.cpp",
+          "lines": [
+            846,
+            846
+          ],
+          "snippet": "double pd = cmp > 0 ? diff / cmp : 0.75;"
+        },
+        {
+          "file": "src/treebuild.cpp",
+          "lines": [
+            849,
+            849
+          ],
+          "snippet": "double arg = 1 - 4.0 / 3.0 * pd;"
+        },
+        {
+          "file": "src/treebuild.cpp",
+          "lines": [
+            850,
+            850
+          ],
+          "snippet": "d = arg > 0 ? -0.75 * log(arg) : 3.0;"
+        },
+        {
+          "file": "src/treebuild.cpp",
+          "lines": [
+            852,
+            852
+          ],
+          "snippet": "double arg = 1 - 20.0 / 19.0 * pd;"
+        },
+        {
+          "file": "src/treebuild.cpp",
+          "lines": [
+            853,
+            853
+          ],
+          "snippet": "d = arg > 0 ? -0.95 * log(arg) : 10.0;"
+        }
+      ]
+    },
+    {
+      "id": "starting_tree",
+      "title": "Join nearest neighbours",
+      "detail": "Neighbor joining: minimise adjusted distance; floor branch lengths at 1e-6.",
+      "methods": [
+        "starting_tree/distance_based/neighbor_joining"
+      ],
+      "condition": "If ≥3 taxa",
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "src/treebuild.cpp",
+          "lines": [
+            652,
+            652
+          ],
+          "snippet": "double q = (m - 2) * D[(size_t)i * n + j] - r[i] - r[j];"
+        },
+        {
+          "file": "src/treebuild.cpp",
+          "lines": [
+            668,
+            668
+          ],
+          "snippet": "double li = 0.5 * dij + (r[bi] - r[bj]) / (2.0 * (m - 2));"
+        },
+        {
+          "file": "src/treebuild.cpp",
+          "lines": [
+            672,
+            672
+          ],
+          "snippet": "tl[ni] = max(li, 1e-6);"
+        },
+        {
+          "file": "src/treebuild.cpp",
+          "lines": [
+            682,
+            682
+          ],
+          "snippet": "double v = 0.5 * (dik + djk - dij);"
+        }
+      ]
+    },
+    {
+      "id": "substitution",
+      "title": "Build the substitution model",
+      "detail": "DNA: GTR with five free rates, GT fixed at 1; protein: equal exchangeabilities.",
+      "methods": [
+        "substitution_model/nucleotide_model/general_time_reversible"
+      ],
+      "condition": "If ≥3 taxa",
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "src/treebuild.cpp",
+          "lines": [
+            148,
+            148
+          ],
+          "snippet": "vector<double> R(S * S, 1.0);"
+        },
+        {
+          "file": "src/treebuild.cpp",
+          "lines": [
+            152,
+            152
+          ],
+          "snippet": "double v = q < 5 ? rateP[q] : 1.0;"
+        },
+        {
+          "file": "src/treebuild.cpp",
+          "lines": [
+            153,
+            153
+          ],
+          "snippet": "R[idx[q][0] * S + idx[q][1]] = R[idx[q][1] * S + idx[q][0]] = v;"
+        },
+        {
+          "file": "src/treebuild.cpp",
+          "lines": [
+            159,
+            159
+          ],
+          "snippet": "if (i != j) Q[i * S + j] = R[i * S + j] * pim[j];"
+        },
+        {
+          "file": "src/treebuild.cpp",
+          "lines": [
+            167,
+            167
+          ],
+          "snippet": "for (auto& q : Q) q /= mu;"
+        },
+        {
+          "file": "src/treebuild.cpp",
+          "lines": [
+            177,
+            177
+          ],
+          "snippet": "jacobi(M, S, lam, W);"
+        },
+        {
+          "file": "src/treebuild.cpp",
+          "lines": [
+            870,
+            870
+          ],
+          "snippet": "rateP.assign(10, 1.0);"
+        }
+      ]
+    },
+    {
+      "id": "gamma",
+      "title": "Set gamma rate categories",
+      "detail": "4 gamma means; above 14 GB, halve count and keep prefix until model refit.",
+      "methods": [
+        "rate_heterogeneity/parametric_rate_distribution/discrete_gamma"
+      ],
+      "condition": "If ≥3 taxa",
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "src/treebuild.cpp",
+          "lines": [
+            132,
+            132
+          ],
+          "snippet": "double p = (double)i / K, lo = 0, hi = std::max(10.0, 10 * alpha);"
+        },
+        {
+          "file": "src/treebuild.cpp",
+          "lines": [
+            142,
+            142
+          ],
+          "snippet": "rk[k] = K * (a1 - a0);"
+        },
+        {
+          "file": "src/treebuild.cpp",
+          "lines": [
+            141,
+            142
+          ],
+          "snippet": "double a1 = gammaP(alpha + 1, y[k + 1]), a0 = gammaP(alpha + 1, y[k]);"
+        },
+        {
+          "file": "src/treebuild.cpp",
+          "lines": [
+            875,
+            875
+          ],
+          "snippet": "while (K > 1 && 4.0 * N * P * K * S * sizeof(float) > 14e9) {"
+        }
+      ]
+    },
+    {
+      "id": "likelihood",
+      "title": "Score the starting tree",
+      "detail": "Scaled Felsenstein pruning; sum weighted patterns and cache outside messages.",
+      "methods": [
+        "likelihood_evaluation/exact_evaluation/felsenstein_pruning"
+      ],
+      "condition": "If ≥3 taxa",
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "src/treebuild.cpp",
+          "lines": [
+            306,
+            306
+          ],
+          "snippet": "for (int i = 0; i < KS; i++) buf[i] *= my[i];"
+        },
+        {
+          "file": "src/treebuild.cpp",
+          "lines": [
+            313,
+            313
+          ],
+          "snippet": "for (int i = 0; i < KS; i++) o[i] = (float)(buf[i] / mx);"
+        },
+        {
+          "file": "src/treebuild.cpp",
+          "lines": [
+            336,
+            336
+          ],
+          "snippet": "for (int s2 = 0; s2 < S; s2++) v += Pk[(k * S + s) * S + s2] * d[k * S + s2];"
+        },
+        {
+          "file": "src/treebuild.cpp",
+          "lines": [
+            428,
+            428
+          ],
+          "snippet": "lnL += wpat[p] * (log(max(f, 1e-300)) + SDN[(size_t)ROOT * P + p]);"
+        },
+        {
+          "file": "src/treebuild.cpp",
+          "lines": [
+            435,
+            436
+          ],
+          "snippet": "if (x >= NT) nodeUM(x);"
+        },
+        {
+          "file": "src/treebuild.cpp",
+          "lines": [
+            887,
+            887
+          ],
+          "snippet": "curLnL = fullPass();"
+        },
+        {
+          "file": "src/treebuild.cpp",
+          "lines": [
+            888,
+            888
+          ],
+          "snippet": "curLnL = fullPass();"
+        }
+      ]
+    },
+    {
+      "id": "branches",
+      "title": "Optimise branch lengths",
+      "detail": "Newton steps with backtracking on 1e-6–15; refresh messages after each sweep.",
+      "methods": [
+        "parameter_optimisation/univariate_search/newton_raphson"
+      ],
+      "condition": "If ≥3 taxa",
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "src/treebuild.cpp",
+          "lines": [
+            223,
+            223
+          ],
+          "snippet": "const double tmin = 1e-6, tmax = 15.0;"
+        },
+        {
+          "file": "src/treebuild.cpp",
+          "lines": [
+            254,
+            254
+          ],
+          "snippet": "double step = (h < -1e-12) ? -g / h : (g > 0 ? t : -0.5 * t);"
+        },
+        {
+          "file": "src/treebuild.cpp",
+          "lines": [
+            262,
+            262
+          ],
+          "snippet": "if (Ln >= L - 1e-10 || tries >= 25) break;"
+        },
+        {
+          "file": "src/treebuild.cpp",
+          "lines": [
+            257,
+            265
+          ],
+          "snippet": "if (Ln < L - 1e-10) break;"
+        },
+        {
+          "file": "src/treebuild.cpp",
+          "lines": [
+            461,
+            461
+          ],
+          "snippet": "makeCoef(A, &GO[cidx(x, 0)], cc.data());"
+        },
+        {
+          "file": "src/treebuild.cpp",
+          "lines": [
+            463,
+            463
+          ],
+          "snippet": "optT(cc.data(), t);"
+        },
+        {
+          "file": "src/treebuild.cpp",
+          "lines": [
+            449,
+            464
+          ],
+          "snippet": "for (int x = 0; x < N - 1; x++) {"
+        },
+        {
+          "file": "src/treebuild.cpp",
+          "lines": [
+            907,
+            909
+          ],
+          "snippet": "for (int round = 0; round < 60; round++) {"
+        },
+        {
+          "file": "src/treebuild.cpp",
+          "lines": [
+            909,
+            909
+          ],
+          "snippet": "curLnL = fullPass();"
+        }
+      ]
+    },
+    {
+      "id": "parameters",
+      "title": "Schedule parameter fits",
+      "detail": "Golden-section: DNA rates + shape at 0,2,5,…; protein shape at 0; resweep branches.",
+      "methods": [
+        "parameter_optimisation/schedule/alternating_rounds"
+      ],
+      "condition": "If ≥3 taxa",
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "src/treebuild.cpp",
+          "lines": [
+            578,
+            578
+          ],
+          "snippet": "const double gr = (sqrt(5.0) - 1) / 2;"
+        },
+        {
+          "file": "src/treebuild.cpp",
+          "lines": [
+            603,
+            603
+          ],
+          "snippet": "for (int q = 0; q < 5; q++) {"
+        },
+        {
+          "file": "src/treebuild.cpp",
+          "lines": [
+            611,
+            611
+          ],
+          "snippet": "golden(f, max(base - 3.0, log(0.02)), min(base + 3.0, log(200.0)), 14, xb);"
+        },
+        {
+          "file": "src/treebuild.cpp",
+          "lines": [
+            624,
+            624
+          ],
+          "snippet": "golden(f, log(0.05), log(50.0), 14, xb);"
+        },
+        {
+          "file": "src/treebuild.cpp",
+          "lines": [
+            910,
+            910
+          ],
+          "snippet": "if (round == 0 || round % 3 == 2) {"
+        },
+        {
+          "file": "src/treebuild.cpp",
+          "lines": [
+            911,
+            911
+          ],
+          "snippet": "if (S == 4 || round == 0) optimiseModel();"
+        },
+        {
+          "file": "src/treebuild.cpp",
+          "lines": [
+            910,
+            913
+          ],
+          "snippet": "if (round == 0 || round % 3 == 2) {"
+        },
+        {
+          "file": "src/treebuild.cpp",
+          "lines": [
+            913,
+            913
+          ],
+          "snippet": "curLnL = fullPass();"
+        }
+      ]
+    },
+    {
+      "id": "quartets",
+      "title": "Score local rearrangements",
+      "detail": "Score both NNI swaps by fitting only the central edge; keep gains >0.01.",
+      "methods": [
+        "likelihood_evaluation/approximate_evaluation/local_move_scoring"
+      ],
+      "condition": "If ≥4 taxa",
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "src/treebuild.cpp",
+          "lines": [
+            293,
+            293
+          ],
+          "snippet": "return optT(w.cc.data(), t) + tot;"
+        },
+        {
+          "file": "src/treebuild.cpp",
+          "lines": [
+            495,
+            495
+          ],
+          "snippet": "for (int v = NT; v < N - 1; v++) {"
+        },
+        {
+          "file": "src/treebuild.cpp",
+          "lines": [
+            519,
+            519
+          ],
+          "snippet": "double l1 = quartetLnL(w, &MG[cidx(a, 0)], &SDN[(size_t)a * P], &MG[cidx(c, 0)], &SDN[(size_t)c * P],"
+        },
+        {
+          "file": "src/treebuild.cpp",
+          "lines": [
+            522,
+            522
+          ],
+          "snippet": "double l2 = quartetLnL(w, &MG[cidx(c, 0)], &SDN[(size_t)c * P], &MG[cidx(b, 0)], &SDN[(size_t)b * P],"
+        },
+        {
+          "file": "src/treebuild.cpp",
+          "lines": [
+            531,
+            531
+          ],
+          "snippet": "if (all[v].v >= 0 && all[v].gain > 0.01) cands.push_back(all[v]);"
+        }
+      ]
+    },
+    {
+      "id": "topology",
+      "title": "Accept compatible swaps",
+      "detail": "Accept disjoint swaps if full-score gain >1e-6; retry best alone if batch fails.",
+      "methods": [
+        "topology_search/local_rearrangement/nni_hill_climbing"
+      ],
+      "condition": "If candidates exist",
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "src/treebuild.cpp",
+          "lines": [
+            533,
+            533
+          ],
+          "snippet": "if (cands.empty()) return 0;"
+        },
+        {
+          "file": "src/treebuild.cpp",
+          "lines": [
+            540,
+            540
+          ],
+          "snippet": "vector<int> nodes = {v, u, ch[v][0], ch[v][1]};"
+        },
+        {
+          "file": "src/treebuild.cpp",
+          "lines": [
+            544,
+            544
+          ],
+          "snippet": "if (touched[x]) ok = false;"
+        },
+        {
+          "file": "src/treebuild.cpp",
+          "lines": [
+            553,
+            553
+          ],
+          "snippet": "for (auto& cd : batch) applyNNI(cd.v, cd.x, cd.y, cd.tnew);"
+        },
+        {
+          "file": "src/treebuild.cpp",
+          "lines": [
+            555,
+            555
+          ],
+          "snippet": "if (l > lnLstart + 1e-6) {"
+        },
+        {
+          "file": "src/treebuild.cpp",
+          "lines": [
+            563,
+            563
+          ],
+          "snippet": "applyNNI(cands[0].v, cands[0].x, cands[0].y, cands[0].tnew);"
+        },
+        {
+          "file": "src/treebuild.cpp",
+          "lines": [
+            565,
+            565
+          ],
+          "snippet": "if (l > lnLstart + 1e-6) {"
+        },
+        {
+          "file": "src/treebuild.cpp",
+          "lines": [
+            572,
+            572
+          ],
+          "snippet": "curLnL = fullPass();"
+        },
+        {
+          "file": "src/treebuild.cpp",
+          "lines": [
+            918,
+            918
+          ],
+          "snippet": "if (moved == 0) break;"
+        },
+        {
+          "file": "src/treebuild.cpp",
+          "lines": [
+            920,
+            920
+          ],
+          "snippet": "if (curLnL > bestLnL + 1e-6 * fabs(bestLnL)) {"
+        },
+        {
+          "file": "src/treebuild.cpp",
+          "lines": [
+            923,
+            923
+          ],
+          "snippet": "} else if (++stale >= 4) {"
+        },
+        {
+          "file": "src/treebuild.cpp",
+          "lines": [
+            926,
+            926
+          ],
+          "snippet": "if (now_s() > budget) break;"
+        }
+      ]
+    },
+    {
+      "id": "finish",
+      "title": "Refine and write the tree",
+      "detail": "≥3 taxa: final branch sweep and score. Write Newick; <3 taxa: lengths 0.1.",
+      "methods": [],
+      "condition": null,
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "src/treebuild.cpp",
+          "lines": [
+            765,
+            765
+          ],
+          "snippet": "for (int i = 0; i < NT; i++) fprintf(f, \"%s%s:0.1\", i ? \",\" : \"\", names[i].c_str());"
+        },
+        {
+          "file": "src/treebuild.cpp",
+          "lines": [
+            929,
+            929
+          ],
+          "snippet": "curLnL = fullPass();"
+        },
+        {
+          "file": "src/treebuild.cpp",
+          "lines": [
+            932,
+            932
+          ],
+          "snippet": "FILE* f = fopen(argv[2], \"w\");"
+        },
+        {
+          "file": "src/treebuild.cpp",
+          "lines": [
+            940,
+            940
+          ],
+          "snippet": "writeNode(f, ch[ROOT][c]);"
+        }
+      ]
+    }
+  ],
+  "rows": [
+    [
+      "encode"
+    ],
+    [
+      "frequencies"
+    ],
+    [
+      "distances"
+    ],
+    [
+      "starting_tree"
+    ],
+    [
+      "substitution"
+    ],
+    [
+      "gamma"
+    ],
+    [
+      "likelihood"
+    ],
+    [
+      "branches"
+    ],
+    [
+      "parameters"
+    ],
+    [
+      "quartets"
+    ],
+    [
+      "topology"
+    ],
+    [
+      "finish"
+    ]
+  ],
+  "loops": [
+    {
+      "first_row": 7,
+      "last_row": 10,
+      "label": "≤60 rounds; stop: 4 stalls/no moves/time"
+    }
+  ],
+  "bypass": [
+    {
+      "from": "encode",
+      "to": "finish",
+      "label": "<3 taxa"
+    }
+  ]
+}

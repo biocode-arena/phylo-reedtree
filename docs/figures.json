@@ -1,0 +1,26 @@
+{
+  "flow_has_accent_key": false,
+  "flow_stage_count": 12,
+  "flow_stage_titles": [
+    "Read and compress alignment",
+    "Estimate state frequencies",
+    "Compute corrected distances",
+    "Join nearest neighbours",
+    "Build the substitution model",
+    "Set gamma rate categories",
+    "Score the starting tree",
+    "Optimise branch lengths",
+    "Schedule parameter fits",
+    "Score local rearrangements",
+    "Accept compatible swaps",
+    "Refine and write the tree"
+  ],
+  "tool": "ReedTree",
+  "category": "phylo",
+  "ontology_task": "phylo",
+  "feed_date": "2026-11-11",
+  "ontology_row_count": 25,
+  "tool_method_count": 10,
+  "ontology_outside_count": 0,
+  "ontology_alt": "ReedTree ranks 7 of 24 in phylo (Combined 77.6, SOTA baseline 82.4). It uses 10 ontology methods; 0 are outside the reference library."
+}
